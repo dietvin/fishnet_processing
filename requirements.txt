@@ -2,3 +2,9 @@ tqdm==4.67.1
 pysam==0.23.3
 pod5==0.3.28
 blue-crab==0.4.0
+ont-remora==3.3.0
+uncalled4==4.1.0
+pandas==2.2.3
+numpy==1.26.4
+matplotlib==3.10.0
+seaborn==0.13.2

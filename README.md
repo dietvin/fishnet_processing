@@ -46,5 +46,7 @@ The following data is written in the process:
 - `02_compare_time/stdout`: Contains the redirected stdout & stderr lines for each run
 - `02_compare_time/tmp`: Stores temporary files that get written during a given run
 
+Afterwards the results can be visualized using the `02_compare_time/visualize.ipynb` jupyter notebook. The resulting plots are written to `02_compare_time/figures`.
+
 
 ## 03_compare_alignments
