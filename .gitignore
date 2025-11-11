@@ -1,5 +1,7 @@
 bin/samtools-1.22.1/
 
+.env
+
 # Files generated during data processing
 *.fa
 *.pod5
@@ -11,3 +13,12 @@ bin/samtools-1.22.1/
 *.fastq.index
 *.fastq.index.fai
 *.fastq.index.gzi
+
+
+
+# Files generated during time benchmarking
+02_compare_time/logs/*
+02_compare_time/results/*
+02_compare_time/scripts/jobs/*
+02_compare_time/stdout/*
+02_compare_time/tmp/*
