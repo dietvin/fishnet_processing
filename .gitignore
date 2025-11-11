@@ -1,0 +1,13 @@
+bin/samtools-1.22.1/
+
+# Files generated during data processing
+*.fa
+*.pod5
+*.bam
+*.bam.bai
+*.blow5
+*.blow5.idx
+*.fastq
+*.fastq.index
+*.fastq.index.fai
+*.fastq.index.gzi
