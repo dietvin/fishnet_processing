@@ -1,5 +1,5 @@
 #!/bin/bash
-set -eu
+set -euo pipefail
 
 #########################################################################################################
 # This script sets up the benchmark datasets from ONT's genome in a bottle dataset. To run it make sure #
@@ -7,18 +7,18 @@ set -eu
 # installed automatically in a virtual environment in this script.                                      # 
 #########################################################################################################
 
-BASEDIR="/mnt/data01/vdietric/fishnet_processing"
-SCRIPTDIR="${BASEDIR}/01_data/scripts"
-POD5DIR="${BASEDIR}/01_data/pod5"
-SUBSETDIR="${BASEDIR}/01_data/subsets"
+BASEDIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-REFFILE="${BASEDIR}/01_data/ref.fa"
+SCRIPTDIR="${BASEDIR}/scripts"
+POD5DIR="${BASEDIR}/pod5"
+SUBSETDIR="${BASEDIR}/subsets"
 
-# Variables for Dorado basecaller
-MODEL="/mnt/data01/vdietric/tools/dorado-1.0.2-linux-x64/models/dna_r10.4.1_e8.2_400bps_sup@v5.0.0"
-CUDA="cuda:0,1"
+REFFILE="${BASEDIR}/ref.fa"
+
+# Load dorado basecaller variables (model & cuda settings)
+source "${BASEDIR}/.env"
 # f5c path
-F5C="${BASEDIR}/bin/f5c"
+F5C="${BASEDIR}/../bin/f5c"
 
 
 echo "Preparing the Python environment..."
@@ -26,19 +26,19 @@ echo "Preparing the Python environment..."
 VENVDIR="${BASEDIR}/venv"
 python -m venv "$VENVDIR"
 source "${VENVDIR}/bin/activate"
-pip install -r "${BASEDIR}/requirements.txt"
+pip install -r "${BASEDIR}/../requirements.txt"
 
 
 echo "Downloading the reference genome..."
 
-wget -O "${BASEDIR}/01_data/ref.fa.gz" \
+wget -O "${BASEDIR}/ref.fa.gz" \
     "https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_48/GRCh38.primary_assembly.genome.fa.gz"
-gzip -d "${BASEDIR}/01_data/ref.fa.gz"
+gzip -d "${BASEDIR}/ref.fa.gz"
 
 
 echo "Downloading the kmer-table..."
 
-wget -O "${BASEDIR}/01_data/levels.txt" \
+wget -O "${BASEDIR}/levels.txt" \
     "https://raw.githubusercontent.com/nanoporetech/kmer_models/refs/heads/master/dna_r10.4.1_e8.2_400bps/9mer_levels_v1.txt"
 
 
@@ -56,16 +56,16 @@ done
 echo "Base-calling pod5 data..."
 
 dorado basecaller "$MODEL" "$POD5DIR" \
-    --reference "${BASEDIR}/01_data/ref.fa" \
+    --reference "${BASEDIR}/ref.fa" \
     --emit-moves \
     -x "$CUDA" \
-    > "${BASEDIR}/01_data/giab.bam"
+    > "${BASEDIR}/giab.bam"
 
 
 echo "Subsetting the data into into short, medium and long reads..."
 
 python "${SCRIPTDIR}/subset_full_data.py" \
-    "${BASEDIR}/01_data/giab.bam" \
+    "${BASEDIR}/giab.bam" \
     "$POD5DIR" \
     "$SUBSETDIR" \
     "100,1000,10000,100000"
