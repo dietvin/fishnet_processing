@@ -1,8 +1,6 @@
 #!/bin/bash
 set -euo pipefail
 
-# This 
-
 BASEDIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 JOBDIR="${BASEDIR}/scripts/jobs"
 RUNSCRIPTDIR="${BASEDIR}/scripts/jobs"
