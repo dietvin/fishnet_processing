@@ -107,7 +107,7 @@ class SubsetManager:
                 self.finished[category][count] = False
                 self.written_reads[category][count] = []
     
-    def _get_active_counts(self, category: str) -> List[int]:
+    def _get_active_counts(self, category: str) -> list[int]:
         """Get list of read counts that still need more reads for this category."""
         return [count for count in self.read_counts 
                 if self.counts[category][count] < count]
@@ -155,7 +155,7 @@ class SubsetManager:
                     self.bam_writers[category][count].close()
                     self.pod5_writers[category][count].close()
     
-    def get_status(self) -> Dict:
+    def get_status(self) -> dict:
         """Get current status of all subsets."""
         status = {}
         for category in self.categories:
@@ -264,7 +264,7 @@ if __name__ == "__main__":
         f"Usage: {args[0]} <bam_file> <pod5_dir> <output_dir> <read_counts>\n"
         f"Example:\n"
         f"  {args[0]} my_reads.bam pod5_folder output_folder 100,1000,5000"
-        exit 1
+        exit(1)
 
     bam_file = args[1]
     pod5_dir = args[2]
