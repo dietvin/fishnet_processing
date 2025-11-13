@@ -3,27 +3,29 @@ set -euo pipefail
 
 #########################################################################################################
 # This script sets up the benchmark datasets from ONT's genome in a bottle dataset. To run it make sure #
-# that (1) the SAMTOOLS and (2) the F5C variables are set in the .env file. The python dependencies are #
-# installed automatically in a virtual environment in this script.                                      # 
+# that samtools is in the $PATH. It downloads the reference file, the kmer table and the pod5 files.    #
+# The pod5 file files are base-called and mapped. Afterwards, the data is split into short, medium and  #
+# long reads. The three subsets are then subset again by different number of reads.                     # 
 #########################################################################################################
 
 BASEDIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+GIABDIR="${BASEDIR}/dna_giab"
 
-SCRIPTDIR="${BASEDIR}/scripts"
-POD5DIR="${BASEDIR}/pod5"
-SUBSETDIR="${BASEDIR}/subsets"
+SCRIPTDIR="${GIABDIR}/scripts"
+POD5DIR="${GIABDIR}/pod5"
+SUBSETDIR="${GIABDIR}/subsets"
 
-REFFILE="${BASEDIR}/ref.fa"
+REFFILE="${GIABDIR}/ref.fa"
 
 # Load dorado basecaller variables (model & cuda settings)
-source "${BASEDIR}/.env"
+source "${GIABDIR}/.env"
 # f5c path
 F5C="${BASEDIR}/../bin/f5c"
 
 
-echo "Preparing the Python environment..."
+# echo "Preparing the Python environment..."
 
-VENVDIR="${BASEDIR}/venv"
+VENVDIR="${BASEDIR}/../venv"
 python -m venv "$VENVDIR"
 source "${VENVDIR}/bin/activate"
 pip install -r "${BASEDIR}/../requirements.txt"
@@ -31,14 +33,14 @@ pip install -r "${BASEDIR}/../requirements.txt"
 
 echo "Downloading the reference genome..."
 
-wget -O "${BASEDIR}/ref.fa.gz" \
+wget -O "${GIABDIR}/ref.fa.gz" \
     "https://ftp.ebi.ac.uk/pub/databases/gencode/Gencode_human/release_48/GRCh38.primary_assembly.genome.fa.gz"
-gzip -d "${BASEDIR}/ref.fa.gz"
+gzip -d "${GIABDIR}/ref.fa.gz"
 
 
 echo "Downloading the kmer-table..."
 
-wget -O "${BASEDIR}/levels.txt" \
+wget -O "${GIABDIR}/levels.txt" \
     "https://raw.githubusercontent.com/nanoporetech/kmer_models/refs/heads/master/dna_r10.4.1_e8.2_400bps/9mer_levels_v1.txt"
 
 
@@ -56,22 +58,23 @@ done
 echo "Base-calling pod5 data..."
 
 dorado basecaller "$MODEL" "$POD5DIR" \
-    --reference "${BASEDIR}/ref.fa" \
+    --reference "${GIABDIR}/ref.fa" \
     --emit-moves \
-    -x "$CUDA" \
-    > "${BASEDIR}/giab.bam"
+    -x "$DORADO_CUDA" \
+    > "${GIABDIR}/giab.bam"
 
 
 echo "Subsetting the data into into short, medium and long reads..."
 
 python "${SCRIPTDIR}/subset_full_data.py" \
-    "${BASEDIR}/giab.bam" \
+    "${GIABDIR}/giab.bam" \
     "$POD5DIR" \
     "$SUBSETDIR" \
     "100,1000,10000,100000"
 
 
 echo "Setting up special data for f5c..."
+ml samtools
 
 for read_length in short medium long; do
     for n_reads in 100 1000 10000 100000; do
