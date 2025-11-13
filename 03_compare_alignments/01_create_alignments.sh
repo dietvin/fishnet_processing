@@ -3,8 +3,8 @@ set -euo pipefail
 
 BASEDIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-DATADIR="${BASEDIR}/../01_data"
-SUBSETDIR="${DATADIR}/subsets/subset_medium_100000"
+DATADIR="${BASEDIR}/../01_data/dna_giab"
+SUBSETDIR="${DATADIR}/subsets/medium_100000"
 bam_path="${SUBSETDIR}/subset.bam"
 fastq_path="${SUBSETDIR}/subset.fastq"
 pod5_path="${SUBSETDIR}/subset.pod5"
@@ -42,7 +42,8 @@ $FISHNET align \
     --pod5 "$pod5_path" \
     --kmer-table "$kmer_table_path" \
     --out "${OUTDIR}/fishnet_query.parquet" \
-    --threads 24
+    --threads 24 \
+    --output-level 1
 
 echo "Running Fishnet reference alignment..."
 $FISHNET align \
@@ -51,7 +52,8 @@ $FISHNET align \
     --kmer-table "$kmer_table_path" \
     --out "${OUTDIR}/fishnet_reference.parquet" \
     --threads 24 \
-    --alignment-type "reference"
+    --alignment-type "reference" \
+    --output-level 1
 
 echo "Running Uncalled4 query alignment..."
 uncalled4 align \

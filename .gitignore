@@ -2,10 +2,10 @@ bin/samtools-1.22.1/
 venv/*
 .env
 *.log
+nohup.out
 
 # Files generated during data processing
 *.txt
-*.fa
 *.pod5
 *.bam
 *.bam.bai
@@ -16,6 +16,7 @@ venv/*
 *.fastq.index.fai
 *.fastq.index.gzi
 
+01_data/dna_giab/*.fa
 01_data/subsets/*
 
 02_compare_time/logs/*
@@ -23,3 +24,14 @@ venv/*
 02_compare_time/scripts/jobs/*
 02_compare_time/stdout/*
 02_compare_time/tmp/*
+
+03_compare_alignments/alignments/*
+03_compare_alignments/alignments_parsed/*
+03_compare_alignments/alignments_merged/*
+03_compare_alignments/alignments_compared/*
+03_compare_alignments/figures/*
+
+04_m1a_analysis/alignments/*
+04_m1a_analysis/reformatted/*
+04_m1a_analysis/pickle_files/*
+04_m1a_analysis/figures/*
