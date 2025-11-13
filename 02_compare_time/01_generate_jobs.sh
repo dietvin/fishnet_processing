@@ -3,7 +3,7 @@ set -euo pipefail
 
 BASEDIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 JOBDIR="${BASEDIR}/scripts/jobs"
-RUNSCRIPTDIR="${BASEDIR}/scripts/jobs"
+RUNSCRIPTDIR="${BASEDIR}/scripts/run"
 WORKDIR="${BASEDIR}/tmp"
 STDDIR="${BASEDIR}/stdout"
 LOGDIR="${BASEDIR}/logs"
@@ -17,9 +17,9 @@ FISHNET_BIN="${BASEDIR}/../bin/fishnet"
 VENV_ACTIVATE="${BASEDIR}/../venv/bin/activate"
 
 # Input data paths
-KMERTABLEFILE="${BASEDIR}/../01_data/levels.txt"
-REFFILE="${BASEDIR}/../01_data/ref.fa"
-SUBSETDIR="${BASEDIR}/../01_data/subsets"
+KMERTABLEFILE="${BASEDIR}/../01_data/dna_giab/levels.txt"
+REFFILE="${BASEDIR}/../01_data/dna_giab/ref.fa"
+SUBSETDIR="${BASEDIR}/../01_data/dna_giab/subsets"
 
 # Load variables (slurm memory, cpus and email)
 source "${BASEDIR}/.env"

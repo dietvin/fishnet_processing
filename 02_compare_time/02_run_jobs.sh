@@ -20,8 +20,8 @@ function submit_all {
 
     for job in "$JOBDIR"/*.sh; do
         if [[ -f "$job" ]]; then
-            echo $job
-            # sbatch "$job"
+            # echo $job
+            sbatch "$job"
             count=$((count + 1))
         fi
     done
@@ -36,8 +36,8 @@ function submit_by_pattern {
 
     for job in "$JOBDIR"/${pattern}.sh; do
         if [[ -f "$job" ]]; then
-            echo $job
-            # sbatch "$job"
+            # echo $job
+            sbatch "$job"
             count=$((count + 1))
         fi
     done
