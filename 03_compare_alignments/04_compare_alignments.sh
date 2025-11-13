@@ -11,12 +11,12 @@ source "${BASEDIR}/../venv/bin/activate"
 echo "Comparing similarities between Fishnet and Remora for the query alignment..."
 
 python "${SCRIPTDIR}/calculate_diff_all.py" \
-    "${MERGED_DIR}/query_alignments.parquet" \
-    "${COMPDIR}/query_metrics.parquet"
+    "${BASEDIR}/alignments_merged/query_alignments.parquet" \
+    "${BASEDIR}/alignments_compared/query_metrics.parquet"
 
 
 echo "Comparing similarities between Fishnet and Remora for the reference alignment..."
 
 python "${SCRIPTDIR}/calculate_diff_fishnet_remora.py" \
-    "${MERGED_DIR}/reference_alignments.parquet" \
-    "${COMPDIR}/reference_metrics.parquet"
+    "${BASEDIR}/alignments_merged/reference_alignments.parquet" \
+    "${BASEDIR}/alignments_compared/reference_metrics.parquet"
