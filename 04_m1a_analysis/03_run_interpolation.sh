@@ -69,7 +69,7 @@ for sample in "${SAMPLES[@]}"; do
         interp_file_unmod="${REFORMATDIR}/unmod_${sample}_interp_${distance}.parquet"
 
         # UMAP results in pickle format
-        pickle_file="${PICKLEDIR}/${sample}_base_wise_stats_percentiles.pkl"
+        pickle_file="${PICKLEDIR}/${sample}_umap_${distance}.pkl"
 
         interpolate \
             "${ALIGNDIR}/mod_${sample}.parquet" \
