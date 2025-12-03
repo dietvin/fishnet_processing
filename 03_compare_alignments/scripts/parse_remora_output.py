@@ -4,6 +4,7 @@ from tqdm import tqdm
 def main():
     in_path = sys.argv[1]
     out_path = sys.argv[2]
+    alignment_type = sys.argv[3]
 
     print(f"Processing: {in_path}, writing to: {out_path}")
 
@@ -12,7 +13,7 @@ def main():
             line = line.strip().split("\t")
 
             out_file.write(
-                f"{line[0]}\t{line[1]}\n"
+                f"{line[0]}\t{line[1] if alignment_type == "query" else line[2]}\n"
             )
 
 if __name__=="__main__":

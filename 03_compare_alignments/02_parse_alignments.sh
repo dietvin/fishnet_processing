@@ -18,8 +18,8 @@ echo "Parsing uncalled4 query output..."
 python "${SCRIPTDIR}/parse_uncalled4_query_output.py" "${INDIR}/uncalled4_query.tsv" "${OUTDIR}/uncalled4_query.tsv"
 
 echo "Parsing remora query output..."
-python "${SCRIPTDIR}/parse_remora_output.py" "${INDIR}/remora_query.tsv" "${OUTDIR}/remora_query.tsv"
+python "${SCRIPTDIR}/parse_remora_output.py" "${INDIR}/remora_query.tsv" "${OUTDIR}/remora_query.tsv" "query"
 
 echo "Parsing remora reference output..."
-python "${SCRIPTDIR}/parse_remora_output.py" "${INDIR}/remora_reference.tsv" "${OUTDIR}/remora_reference.tsv"
+python "${SCRIPTDIR}/parse_remora_output.py" "${INDIR}/remora_reference.tsv" "${OUTDIR}/remora_reference.tsv" "reference"
 
