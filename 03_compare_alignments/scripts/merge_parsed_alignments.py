@@ -9,21 +9,6 @@ def parse_alignment(alignment_str):
     except Exception as e:
         return np.array([])
 
-
-def adjust_remora_alignment(row: pd.Series):
-    rem_algn = row["alignment_remora"]
-    fn_algn = row["alignment_fishnet"]
-
-    try:    
-        rem_start = rem_algn[0]
-        fishnet_start = fn_algn[0]
-
-        offset = fishnet_start - rem_start
-        return (row["alignment_remora"] + offset).astype(np.uint64)
-    except:
-        return fn_algn
-
-
 def main():
     fishnet_path = sys.argv[1]
     remora_path = sys.argv[2]
@@ -79,10 +64,8 @@ def main():
         merged = pd.merge(merged, data_uncalled4, how="outer", on="read_id")
         del(data_uncalled4)
 
-
     print("Sorting and adjusting the remora alignment")
     merged = merged.sort_values("read_id").reset_index(drop=True)
-    merged["alignment_remora"] = merged.apply(adjust_remora_alignment, axis=1)
 
     print(f"Writing the merged data to: {out_path}")
     merged.to_parquet(out_path)

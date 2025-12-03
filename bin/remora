@@ -1,5 +1,6 @@
 #!/usr/bin/env python
 import argparse, os, pod5
+import numpy as np
 from tqdm import tqdm
 from argparse import Namespace
 from remora import io, refine_signal_map
@@ -70,6 +71,36 @@ def init_parser() -> argparse.Namespace:
     return args
 
 
+def adjust_alignment(
+    alignment: np.ndarray,
+    signal_len: int,
+    tags: dict[str, int],
+    reverse_signal: bool
+):
+    """
+    Adjusts the alignment to fit to the untrimmed signal.
+    """
+    try:
+        sp = tags["sp"]
+    except KeyError:
+        sp = 0
+    
+    try:
+        ts = tags["ts"]
+    except KeyError:
+        ts = 0
+
+    try:
+        ns = tags["ns"]
+        end = sp + ns
+    except KeyError:
+        end = signal_len
+
+    offset = signal_len - end if reverse_signal else sp + ts
+    return alignment + offset
+
+
+
 def run_remora(args: Namespace):
     bam_fh = io.ReadIndexedBam(args.bam)
     pod5_dr = pod5.DatasetReader(args.pod5)
@@ -106,12 +137,24 @@ def run_remora(args: Namespace):
                 query_to_signal = None
                 if args.alignment_type == "query" or args.alignment_type == "both":
                     remora_read.set_refine_signal_mapping(sig_map_refiner, ref_mapping=False)
-                    query_to_signal = remora_read.query_to_signal
+
+                    query_to_signal = adjust_alignment(
+                        remora_read.query_to_signal,
+                        signal_len = pod5_read.signal.size,
+                        tags = remora_read._trim_tags,
+                        reverse_signal = args.reverse_signal                        
+                    )
 
                 reference_to_signal = None
                 if args.alignment_type == "reference" or args.alignment_type == "both":
                     remora_read.set_refine_signal_mapping(sig_map_refiner, ref_mapping=True)
-                    reference_to_signal = remora_read.ref_to_signal
+
+                    reference_to_signal = adjust_alignment(
+                        remora_read.ref_to_signal,
+                        signal_len = pod5_read.signal.size,
+                        tags = remora_read._trim_tags,
+                        reverse_signal = args.reverse_signal
+                    )
 
                 outline = "\t".join([
                     read_id,
