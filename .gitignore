@@ -1,6 +1,5 @@
 bin/samtools-1.22.1/
 venv/*
-.env
 *.log
 nohup.out
 
