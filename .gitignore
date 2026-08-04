@@ -1,5 +1,8 @@
 bin/samtools-1.22.1/
-venv/*
+
+venvs/*
+!venvs/.gitkeep
+
 *.log
 nohup.out
 
@@ -22,12 +25,15 @@ nohup.out
 01_data/subsets/*
 
 02_compare_time/logs/*.log
-02_compare_time/results/*.json
-02_compare_time/scripts/jobs/*.sh
+02_compare_time/results/*.tsv
+02_compare_time/jobs/*.sh
 02_compare_time/stdout/*.stdOut
 02_compare_time/stdout/*.stdErr
 02_compare_time/tmp/*
 !02_compare_time/tmp/.gitkeep
+02_compare_time/old_data.tar.gz
+
+.tmp_pod5_*
 
 03_compare_alignments/alignments/*.tsv
 03_compare_alignments/alignments/*.parquet
@@ -36,5 +42,6 @@ nohup.out
 03_compare_alignments/alignments_compared/*.parquet
 
 04_m1a_analysis/alignments/*.parquet
-04_m1a_analysis/reformatted/*.parquet
-04_m1a_analysis/pickle_files/*.pkl
+04_m1a_analysis/reformat_interp/*.parquet
+04_m1a_analysis/reformat_stats/*.parquet
+!04_m1a_analysis/coordinates.txt

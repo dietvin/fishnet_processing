@@ -15,15 +15,13 @@ SCRIPTDIR="${GIABDIR}/scripts"
 POD5DIR="${GIABDIR}/pod5"
 SUBSETDIR="${GIABDIR}/subsets"
 
-REFFILE="${GIABDIR}/ref.fa"
-
-# Load dorado basecaller variables (model & cuda settings)
+# Load dorado basecaller variables (model & cuda settings; must contain DORADO_BIN, DORADO_MODEL & DORADO_CUDA)
 source "${GIABDIR}/.env"
 # f5c path
 F5C="${BASEDIR}/../bin/f5c"
 
 
-# echo "Preparing the Python environment..."
+echo "Preparing the Python environment..."
 
 VENVDIR="${BASEDIR}/../venv"
 python -m venv "$VENVDIR"
@@ -73,34 +71,61 @@ python "${SCRIPTDIR}/subset_full_data.py" \
     "100,1000,10000,100000"
 
 
+SUBSETDIR="${GIABDIR}/subsets_new"
+
+python "${SCRIPTDIR}/subset_full_data.py" \
+    "${GIABDIR}/giab.bam" \
+    "$POD5DIR" \
+    "$SUBSETDIR" \
+    "100,1000,10000,100000"
+
+
+
 echo "Setting up special data for f5c..."
 ml samtools
 
-for read_length in short medium long; do
+# Prepares bam and pod5 data for the benchmarking since some tools require
+# other input files. Transforms pod5 data to blow5 and bam data to fastq for
+# F5C. Also runs F5C's index command to set up all files required for it.
+# Explicit bam sorting is implemented to get uncalled4 to work with the
+# subset data.
+function prep_for_benchmark {
+    local bam_in="$1"
+    local pod5_in="$2"
+    local blow5_out="$3"
+    local fastq_out="$4"
+
+    blue-crab p2s --threads 32 "$pod5_in" --output "$blow5_out"
+
+    sorted_bam="${bam_in%.bam}.sorted.bam"
+
+    # Filtering supplementary & secondary alignments is done to prevent a bug
+    # in Uncalled4 that hasn't been fixed yet (https://github.com/skovaka/uncalled4/issues/46)
+    samtools sort -@ 32 "$bam_in" | samtools view -@ 32 -F 2304 -b > "$sorted_bam"
+    mv "$sorted_bam" "$bam_in"
+    samtools index -@ 32 "${bam_in}"
+
+    # This is required only for f5c
+    samtools fastq -@ 32 "$bam_in" > "$fastq_out"
+    $F5C index -t 32 --slow5 "$blow5_out" "$fastq_out"
+}
+
+echo "Processing full GIAB dataset"
+prep_for_benchmark \
+    "${GIABDIR}/giab.bam" \
+    "${GIABDIR}/pod5" \
+    "${GIABDIR}/giab.blow5" \
+    "${GIABDIR}/giab.fastq"
+
+for read_length in mixed; do
     for n_reads in 100 1000 10000 100000; do
         subset_name="${read_length}_${n_reads}"
         echo "Processing subset ${subset_name}"
 
-        blue-crab p2s "${SUBSETDIR}/${subset_name}/subset.pod5" \
-            -o "${SUBSETDIR}/${subset_name}/subset.blow5"
-
-        samtools fastq -@ 32 \
+        prep_for_benchmark \
             "${SUBSETDIR}/${subset_name}/subset.bam" \
-            > "${SUBSETDIR}/${subset_name}/subset.fastq"
-
-        # Needed to get Uncalled4 to work with the data...
-        samtools sort -@ 32 \
-            "${SUBSETDIR}/${subset_name}/subset.bam" \
-            > "${SUBSETDIR}/${subset_name}/subset.sorted.bam"
-        
-        mv "${SUBSETDIR}/${subset_name}/subset.sorted.bam" \
-            "${SUBSETDIR}/${subset_name}/subset.bam"
-
-        samtools index -@ 32 \
-            "${SUBSETDIR}/${subset_name}/subset.bam"
-        
-        # Creates subset.blow5.idx, subset.fastq.index, subset.fastq.index.fai and subset.fastq.index.gzi
-        $F5C index -t 32 --slow5 "${SUBSETDIR}/${subset_name}/subset.blow5" \
+            "${SUBSETDIR}/${subset_name}/subset.pod5" \
+            "${SUBSETDIR}/${subset_name}/subset.blow5" \
             "${SUBSETDIR}/${subset_name}/subset.fastq"
     done
 done

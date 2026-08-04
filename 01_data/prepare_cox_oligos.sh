@@ -2,12 +2,13 @@
 set -euo pipefail
 
 BASEDIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-M1ADIR="${BASEDIR}/rna_m1a"
+M1ADIR="${BASEDIR}/rna_cox_oligo"
 
 POD5DIR="${M1ADIR}/pod5"
 BAMDIR="${M1ADIR}/bam"
 REFDIR="${M1ADIR}/ref"
 
+# .env needs to contain: DORADO_BIN, DORADO_MODEL & DORADO_CUDA
 source "${M1ADIR}/.env"
 
 
@@ -16,7 +17,7 @@ function basecall {
     local ref_file=$2
     local out_file=$3
 
-    dorado basecaller "$DORADO_MODEL" "$pod5_file" \
+    $DORADO_BIN basecaller "$DORADO_MODEL" "$pod5_file" \
         --reference "$ref_file" \
         --emit-moves \
         -x "$DORADO_CUDA" \

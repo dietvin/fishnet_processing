@@ -11,6 +11,8 @@ import logging
 logging.basicConfig(filename="subset_full_data.log", level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
 
+# LENGTH_CATEGORIES = ["short", "medium", "long", "mixed"]
+LENGTH_CATEGORIES = ["mixed"]
 
 def determine_boundary_read_lengths(bam_path: str) -> tuple[int, int]:
     """
@@ -68,7 +70,7 @@ class SubsetManager:
     def __init__(self, output_dir: str, read_counts: list[int], bam):
         self.output_dir = Path(output_dir)
         self.read_counts = sorted(read_counts)  # Ensure sorted for efficient processing
-        self.categories = ["short", "medium", "long"]
+        self.categories = LENGTH_CATEGORIES
         
         # Track counts for each subset
         self.counts = {}
@@ -105,7 +107,7 @@ class SubsetManager:
                 self.pod5_writers[category][count] = p5.Writer(str(pod5_path))
 
                 self.finished[category][count] = False
-                self.written_reads[category][count] = []
+                self.written_reads[category][count] = set()
     
     def _get_active_counts(self, category: str) -> list[int]:
         """Get list of read counts that still need more reads for this category."""
@@ -124,8 +126,8 @@ class SubsetManager:
             return False  # Don't write non-primary alignments
         
         for count in active_counts:
-            if not read.query_name in self.written_reads[category][count]:
-                self.written_reads[category][count].append(read.query_name)
+            if read.query_name not in self.written_reads[category][count]:
+                self.written_reads[category][count].add(read.query_name)
                 self.pod5_writers[category][count].add_read(pod5_read.to_read())
                 self.counts[category][count] += 1
             
@@ -221,8 +223,9 @@ def subset_nanopore_data(
         # Get corresponding POD5 read
         pod5_read = pod5_dataset.get_read(read.query_name)
         
-        # Add read to appropriate subsets
-        subset_manager.add_read(read, pod5_read, category)
+        # Add read to appropriate subsets and always to mixed
+        # subset_manager.add_read(read, pod5_read, category)
+        subset_manager.add_read(read, pod5_read, "mixed")
         
         # Check if all subsets are complete
         if subset_manager.is_complete():
@@ -233,7 +236,7 @@ def subset_nanopore_data(
         if processed_reads % 10000 == 0:
             status = subset_manager.get_status()
             logger.info(f"Processed {processed_reads} reads, skipped {skipped_reads}")
-            for cat in ["short", "medium", "long"]:
+            for cat in LENGTH_CATEGORIES:
                 active = [f"{count}({status[cat][count]['current']}/{count})" 
                          for count in read_counts if not status[cat][count]['complete']]
                 if active:
@@ -246,7 +249,7 @@ def subset_nanopore_data(
     logger.info(f"Subsetting completed. Processed {processed_reads} reads, skipped {skipped_reads}")
     final_status = subset_manager.get_status()
     
-    for category in ["short", "medium", "long"]:
+    for category in LENGTH_CATEGORIES:
         logger.info(f"{category.capitalize()} reads:")
         for count in read_counts:
             current = final_status[category][count]['current']
