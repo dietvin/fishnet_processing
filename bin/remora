@@ -1,9 +1,10 @@
 #!/usr/bin/env python
-import argparse, os, pod5
+import argparse, pod5
 import numpy as np
 from tqdm import tqdm
 from argparse import Namespace
 from remora import io, refine_signal_map
+from multiprocessing import Process, Queue
 
 
 def init_parser() -> argparse.Namespace:
@@ -67,8 +68,14 @@ def init_parser() -> argparse.Namespace:
         default="theil_sen",
         help="Which algorithm to use for rough rescaling (only considered if rough rescaling is performed)"
     )
+    parser.add_argument(
+        "--workers",type=int, default=4,
+        help="Number of worker processes"
+    )
     args = parser.parse_args()
     return args
+
+# HELPERS
 
 
 def adjust_alignment(
@@ -100,75 +107,272 @@ def adjust_alignment(
     return alignment + offset
 
 
+def format_alignments(
+    read_id: str,
+    query_to_signal: np.ndarray | None,
+    reference_to_signal: np.ndarray | None,
+    ref_name: str | None,
+    ref_start: int | None
+) -> str:
+    outline = read_id
+    if query_to_signal is not None:
+        outline += "\t" + ",".join(str(e) for e in query_to_signal.tolist())
+    
+    if reference_to_signal is not None:
+        outline += "\t" + ",".join(str(e) for e in reference_to_signal.tolist()) + f"\t{ref_name}\t{ref_start}"
 
-def run_remora(args: Namespace):
-    bam_fh = io.ReadIndexedBam(args.bam)
-    pod5_dr = pod5.DatasetReader(args.pod5)
-    level_table = os.path.join(args.kmer)
+    return outline
 
-    sig_map_refiner = refine_signal_map.SigMapRefiner(
-        kmer_model_filename=level_table,
-        do_rough_rescale = args.rough_rescale_method != "none",
-        scale_iters = args.refinement_iters,
-        algo = args.refinement_algo,
-        do_fix_guage = args.do_fix_gauge,
-        rough_rescale_method = args.rough_rescale_method,
+
+# PIPELINE ELEMENTS
+
+def producer(
+    pod5_path: str,
+    work_queue: Queue,
+    n_workers: int
+):
+    """
+    Matches pod5 and bam reads and passes them to the worker
+    thread. Sends 'DONE' signals for each worker thread once 
+    all reads were sent.
+    """
+    pod5_dr = pod5.DatasetReader(pod5_path)
+
+    for read_id in pod5_dr.read_ids:
+        work_queue.put(read_id)
+        
+    for _ in range(n_workers):
+        work_queue.put(None)
+
+
+def worker(
+    work_queue: Queue,
+    progress_queue: Queue,
+    results_queue: Queue,
+    bam_path: str,
+    pod5_path: str,
+    alignment_type: str,
+    reverse_signal: bool,
+    kmer_table_path: str,
+    rough_rescale_method: str,
+    refinement_iters: int,
+    refinement_algo: str,
+    do_fix_gauge: bool,
+):
+    """
+    Performs the alignment in parallel. Receives pod5 and bam read pairs
+    from the work_queue, processes them into an alignment, reformats the
+    alignments into an output row and pushes this into the results queue.
+    Pushes the progress info (sucess/failure) to the progress_queue.
+    """
+
+    # BAM and POD5 file handler needs to be initialized in each process
+    # since they cannot be passed in a queue:
+    # cannot pickle 'lib_pod5.pod5_format_pybind.Pod5FileReader' object
+    # Also there is no iterator implemented for io.ReadIndexedBam
+    bam_fh = io.ReadIndexedBam(bam_path)
+    pod5_dr = pod5.DatasetReader(
+        pod5_path,
+        index = True # Need random access here
     )
 
-    with open(args.out, "w") as f:
-        for pod5_read in tqdm(pod5_dr.reads()):
-            read_id = str(pod5_read.read_id)
+    sig_map_refiner = refine_signal_map.SigMapRefiner(
+        kmer_model_filename = kmer_table_path,
+        do_rough_rescale = rough_rescale_method != "none",
+        scale_iters = refinement_iters,
+        algo = refinement_algo,
+        do_fix_guage = do_fix_gauge,
+        rough_rescale_method = rough_rescale_method,
+    )
 
-            try:
-                bam_read = bam_fh.get_first_alignment(read_id)
-            except Exception as e:
-                pass
+    while True:
+        read_id = work_queue.get()
+        if read_id is None:
+            return
 
-            try:
-                remora_read = io.Read.from_pod5_and_alignment(
-                    pod5_read, 
-                    bam_read,
-                    reverse_signal=args.reverse_signal
+        pod5_read = pod5_dr.get_read(read_id)
+        bam_read = bam_fh.get_first_alignment(read_id)
+
+        if bam_read is None or pod5_read is None:
+            progress_queue.put(False)
+            continue
+
+        try:
+            remora_read = io.Read.from_pod5_and_alignment(
+                pod5_read,
+                bam_read,
+                reverse_signal=reverse_signal
+            )
+        except Exception:
+            progress_queue.put(False)
+            continue
+
+        try:
+            query_to_signal = None
+            reference_to_signal = None
+
+            if alignment_type in ("query", "both"):
+                remora_read.set_refine_signal_mapping(sig_map_refiner, ref_mapping=False)
+                query_to_signal = adjust_alignment(
+                    remora_read.query_to_signal,
+                    signal_len = pod5_read.signal.size,
+                    tags = remora_read._trim_tags,
+                    reverse_signal = reverse_signal                        
                 )
-            except Exception as e:
-                pass
 
-            try:
-                query_to_signal = None
-                if args.alignment_type == "query" or args.alignment_type == "both":
-                    remora_read.set_refine_signal_mapping(sig_map_refiner, ref_mapping=False)
+            if alignment_type in ("reference", "both"):
+                remora_read.set_refine_signal_mapping(sig_map_refiner, ref_mapping=True)
+                reference_to_signal = adjust_alignment(
+                    remora_read.ref_to_signal,
+                    signal_len = pod5_read.signal.size,
+                    tags = remora_read._trim_tags,
+                    reverse_signal = reverse_signal
+                )
+        except Exception:
+            progress_queue.put(False)
+            continue
 
-                    query_to_signal = adjust_alignment(
-                        remora_read.query_to_signal,
-                        signal_len = pod5_read.signal.size,
-                        tags = remora_read._trim_tags,
-                        reverse_signal = args.reverse_signal                        
-                    )
+        if reference_to_signal is not None:
+            ref_name = remora_read.ref_reg.ctg
+            # Convert to 1-based format
+            ref_start = remora_read.ref_reg.start + 1
+        else:
+            ref_name = None
+            ref_start = None
 
-                reference_to_signal = None
-                if args.alignment_type == "reference" or args.alignment_type == "both":
-                    remora_read.set_refine_signal_mapping(sig_map_refiner, ref_mapping=True)
+        results_queue.put(format_alignments(
+            read_id,
+            query_to_signal,
+            reference_to_signal,
+            ref_name, ref_start
+        ))
+        progress_queue.put(True)
 
-                    reference_to_signal = adjust_alignment(
-                        remora_read.ref_to_signal,
-                        signal_len = pod5_read.signal.size,
-                        tags = remora_read._trim_tags,
-                        reverse_signal = args.reverse_signal
-                    )
 
-                outline = "\t".join([
-                    read_id,
-                    ",".join([str(e) for e in query_to_signal.tolist()]) if not query_to_signal is None else "None",
-                    ",".join([str(e) for e in reference_to_signal.tolist()]) if not reference_to_signal is None else "None"
-                ])
-                f.write(outline+"\n")
-            except Exception as e:
-                pass
+def progress_monitor(
+    progress_queue: Queue,
+    batch_size: int = 100
+):
+    """
+    Keeps track on how many reads were successfully and non-
+    sucessfully processed.
+    """
+    success_count = 0
+    failure_count = 0
+    total = 0
+
+    with tqdm() as pbar:
+        while True:
+            is_success = progress_queue.get()
+
+            if is_success is None:
+                pbar.update(total % batch_size)
+                pbar.set_postfix(sucess=success_count, failure=failure_count)
+                return
+
+            total += 1
+            if is_success:
+                success_count += 1
+            else:
+                failure_count += 1
+            
+            if total % batch_size == 0:
+                pbar.update(batch_size)
+                pbar.set_postfix(sucess=success_count, failure=failure_count)
+
+def writer(
+    results_queue: Queue,
+    out_path: str,
+):
+    """
+    Receives output rows as write-ready strings from the worker
+    threads.
+    """
+    with open(out_path, "w") as f:
+        while True:
+            item = results_queue.get()
+
+            if item is None:
+                return
+
+            f.write(item + "\n")
+
+
+def run_remora(args: Namespace):
+    work_queue = Queue(maxsize=16000)
+    results_queue = Queue(maxsize=16000)
+    progress_queue = Queue(maxsize=16000)
+
+    progress_process = Process(
+        target = progress_monitor,
+        args = (progress_queue,),
+        name = "progress"
+    )
+
+    producer_process = Process(
+        target = producer,
+        args = (args.pod5, work_queue, args.workers),
+        name = "producer"
+    )
+
+    worker_processes = [
+        Process(
+            target = worker,
+            args = (
+                work_queue,
+                progress_queue,
+                results_queue,
+                args.bam,
+                args.pod5,
+                args.alignment_type,
+                args.reverse_signal,
+                args.kmer,
+                args.rough_rescale_method,
+                args.refinement_iters,
+                args.refinement_algo,
+                args.do_fix_gauge,
+            ),
+            name = f"worker{i}"
+        )
+        for i in range(args.workers)
+    ]
+
+    writer_process = Process(
+        target = writer,
+        args = (results_queue, args.out),
+        name = "writer"
+    )
+
+
+    progress_process.start()
+    writer_process.start()
+    for p in worker_processes:
+        p.start()
+    producer_process.start()
+
+    producer_process.join()
+    for p in worker_processes:
+        p.join()
+    
+    results_queue.put(None)
+    progress_queue.put(None)
+
+    writer_process.join()
+    progress_process.join()
+
+    work_queue.close()
+    results_queue.close()
+    progress_queue.close()
+
+    work_queue.join_thread()
+    results_queue.join_thread()
+    progress_queue.join_thread()
 
 
 def main():
     args = init_parser()
     run_remora(args)
+
 
 if __name__=="__main__":
     main()
