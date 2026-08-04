@@ -1,0 +1,5 @@
+cox1_chrM_site=7375
+cox2_chrM_site=7882
+cox3_chrM_site=9913
+oligo_mod_site=71
+oligo_unmod_site=78
