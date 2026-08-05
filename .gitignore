@@ -42,6 +42,7 @@ nohup.out
 03_compare_alignments/alignments_parsed/*.tsv
 03_compare_alignments/alignments_merged/*.parquet
 03_compare_alignments/alignments_compared/*.parquet
+03_compare_alignments/alignments_compared/*.tsv
 
 04_m1a_analysis/alignments/*.parquet
 04_m1a_analysis/reformat_interp/*.parquet

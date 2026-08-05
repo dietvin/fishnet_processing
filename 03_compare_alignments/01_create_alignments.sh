@@ -2,9 +2,10 @@
 set -euo pipefail
 
 BASEDIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "${BASEDIR}/.env"
 
 DATADIR="${BASEDIR}/../01_data/dna_giab"
-SUBSETDIR="${DATADIR}/subsets/medium_100000"
+SUBSETDIR="${DATADIR}/subsets/mixed_100000"
 bam_path="${SUBSETDIR}/subset.bam"
 fastq_path="${SUBSETDIR}/subset.fastq"
 pod5_path="${SUBSETDIR}/subset.pod5"
@@ -19,59 +20,57 @@ F5C="${BINDIR}/f5c"
 
 OUTDIR="${BASEDIR}/alignments"
 
-source "${BASEDIR}/../venv/bin/activate"
-
 echo "Running Remora query alignment..."
-$REMORA \
+$MAMBA run -n remora_env "$REMORA" \
     --bam "$bam_path" \
     --pod5 "$pod5_path" \
     --kmer "$kmer_table_path" \
+    --workers 24 \
     --out "${OUTDIR}/remora_query.tsv"
 
 echo "Running Remora reference alignment..."
-$REMORA \
+$MAMBA run -n remora_env "$REMORA" \
     --bam "$bam_path" \
     --pod5 "$pod5_path" \
     --kmer "$kmer_table_path" \
     --out "${OUTDIR}/remora_reference.tsv" \
+    --workers 24 \
     --alignment_type "reference"
 
 echo "Running Fishnet query alignment..."
 $FISHNET align \
     --bam "$bam_path" \
     --pod5 "$pod5_path" \
-    --kmer-table "$kmer_table_path" \
     --out "${OUTDIR}/fishnet_query.parquet" \
     --threads 24 \
-    --output-level 1
+    --output-level 1 \
+    --force-overwrite
 
 echo "Running Fishnet reference alignment..."
 $FISHNET align \
     --bam "$bam_path" \
     --pod5 "$pod5_path" \
-    --kmer-table "$kmer_table_path" \
     --out "${OUTDIR}/fishnet_reference.parquet" \
     --threads 24 \
     --alignment-type "reference" \
-    --output-level 1
+    --output-level 1 \
+    --force-overwrite
 
 echo "Running Uncalled4 query alignment..."
-uncalled4 align \
+$MAMBA run -n uncalled4_env uncalled4 align \
     --bam-in "$bam_path" \
     --reads "$pod5_path" \
-    --flowcell "FLO-PRO114M" \
-    --kit "SQK-LSK114" \
-    --tsv-out "${OUTDIR}/uncalled4_query.tsv" \
+    --eventalign-flags "print-read-names,signal-index" \
+    --eventalign-out "${OUTDIR}/uncalled4_query.tsv" \
     --processes 24 \
     --self
 
 echo "Running Uncalled4 reference alignment..."
-uncalled4 align \
+$MAMBA run -n uncalled4_env uncalled4 align \
     --bam-in "$bam_path" \
     --reads "$pod5_path" \
-    --flowcell "FLO-PRO114M" \
-    --kit "SQK-LSK114" \
-    --tsv-out "${OUTDIR}/uncalled4_reference.tsv" \
+    --eventalign-flags "print-read-names,signal-index" \
+    --eventalign-out "${OUTDIR}/uncalled4_reference.tsv" \
     --processes 24 \
     --ref "$ref_path"
 
@@ -88,6 +87,9 @@ $F5C eventalign \
     -b "$bam_path" \
     -g "$ref_path" \
     --slow5 "$blow5_path" \
+    --signal-index \
+    --print-read-names \
+    --collapse-events \
+    -B 6.0M \
     -t 24 \
-    -c \
     > "${OUTDIR}/f5c_reference.tsv"
