@@ -1,5 +1,7 @@
 bin/samtools-1.22.1/
 
+.env
+
 venvs/*
 !venvs/.gitkeep
 

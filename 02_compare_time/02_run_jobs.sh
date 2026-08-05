@@ -2,7 +2,7 @@
 set -euo pipefail
 
 BASEDIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-JOBDIR="${BASEDIR}/scripts/jobs"
+JOBDIR="${BASEDIR}/jobs"
 
 show_menu() {
     echo "How would you like to submit the jobs?"
@@ -46,7 +46,7 @@ function submit_by_pattern {
 }
 
 submit_custom() {
-    read -p "Enter pattern to match (structure is <tool>_<read-len>_<n-reads>_<alignment-type>_<n-threads>): " pattern
+    read -p "Enter pattern to match (structure is <read-len>_<n-reads>_<alignment-type>_<n-threads>_<tool>): " pattern
     submit_by_pattern "$pattern"
 }
 
