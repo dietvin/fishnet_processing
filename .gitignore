@@ -26,23 +26,23 @@ nohup.out
 01_data/dna_giab/*.fa
 01_data/subsets/*
 
-02_compare_time/logs/*.log
-02_compare_time/results/*.tsv
-02_compare_time/jobs/*.sh
-02_compare_time/stdout/*.stdOut
-02_compare_time/stdout/*.stdErr
-02_compare_time/tmp/*
-!02_compare_time/tmp/.gitkeep
-02_compare_time/old_data.tar.gz
+02_compare_alignments/alignments/*.tsv
+02_compare_alignments/alignments/*.parquet
+02_compare_alignments/alignments_parsed/*.tsv
+02_compare_alignments/alignments_merged/*.parquet
+02_compare_alignments/alignments_compared/*.parquet
+02_compare_alignments/alignments_compared/*.tsv
+
+03_compare_time/logs/*.log
+03_compare_time/results/*.tsv
+03_compare_time/jobs/*.sh
+03_compare_time/stdout/*.stdOut
+03_compare_time/stdout/*.stdErr
+03_compare_time/tmp/*
+!03_compare_time/tmp/.gitkeep
+03_compare_time/old_data.tar.gz
 
 .tmp_pod5_*
-
-03_compare_alignments/alignments/*.tsv
-03_compare_alignments/alignments/*.parquet
-03_compare_alignments/alignments_parsed/*.tsv
-03_compare_alignments/alignments_merged/*.parquet
-03_compare_alignments/alignments_compared/*.parquet
-03_compare_alignments/alignments_compared/*.tsv
 
 04_m1a_analysis/alignments/*.parquet
 04_m1a_analysis/reformat_interp/*.parquet
