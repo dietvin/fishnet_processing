@@ -3,8 +3,8 @@
 This repository contains all scripts for the processing and visualization performed for the paper. It is split into the following parts:
 
 1. Preparing the datasets ([`01_data/`](./01_data/README.md))
-2. Performing a benchmark of processing times ([`02_compare_time/`](./02_compare_time/README.md))
-3. Comparing produced alignments ([`03_compare_alignments/`](./03_compare_alignments/README.md))
+2. Comparing produced alignments ([`02_compare_alignments/`](./02_compare_alignments/README.md))
+3. Performing a benchmark of processing times ([`03_compare_time/`](./03_compare_time/README.md))
 4. Analyzing m1A sites ([`04_m1a_analysis/`](./04_m1a_analysis/README.md))
 
 Refer to the `README.md` files in each subdirectory for detailled information.
