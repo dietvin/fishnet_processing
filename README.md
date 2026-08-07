@@ -9,4 +9,4 @@ This repository contains all scripts for the processing and visualization perfor
 
 Refer to the `README.md` files in each subdirectory for detailled information.
 
-Beyond the four modules, the repository contains the [./bin/](./bin/) directory, containing executables for [`Fishnet`](./bin/fishnet), [`f5c`](./bin/f5c), [`Remora`](./bin/remora) and [`Hyperfine`](./bin/hyperfine). [`requirements.txt`](./requirements.txt) contains all python dependencies that are needed. These are installed automatically into a venv when processing the DNA data in `01_data`.
+Beyond the four modules, the repository contains the [./bin/](./bin/) directory, containing executables for [`Fishnet`](./bin/fishnet), [`f5c`](./bin/f5c) and [`Remora`](./bin/remora). [`requirements.txt`](./requirements.txt) contains all python dependencies that are needed. These are installed automatically into a venv when processing the DNA data in `01_data`.
